@@ -1,4 +1,4 @@
-import type { PlaceCategory } from '@foodmap/shared'
+import type { PlaceCategory, TasteFeeling } from '@foodmap/shared'
 
 export const categoryLabels: Record<PlaceCategory, string> = {
   restaurant: '杭帮菜',
@@ -42,3 +42,19 @@ export const moderationLabels: Record<string, string> = {
   approved: '已通过',
 }
 
+
+export const tasteFeelingLabels: Record<TasteFeeling, string> = {
+  want_to_try: '想尝',
+  worth_trip: '值得专程',
+  revisit: '会再吃',
+  inner_circle: '只带熟人',
+  not_for_me: '不合口味',
+}
+
+export const tasteFeelingShortLabels: Record<TasteFeeling, string> = {
+  want_to_try: '想',
+  worth_trip: '专',
+  revisit: '再',
+  inner_circle: '藏',
+  not_for_me: '避',
+}

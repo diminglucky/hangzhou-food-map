@@ -1,20 +1,20 @@
 import { useEffect, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
-import { AlertTriangle, MapPin, MessageCircle, Star, UserRound } from 'lucide-react'
-import { getContributions, submitAppeal } from '../../lib/api'
+import { AlertTriangle, MapPin, MessageCircle, Stamp, Star, UserRound } from 'lucide-react'
+import { getContributions, getMyTasteMap, submitAppeal } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
-import { categoryLabels, formatDate, moderationLabels } from '../../lib/format'
+import { categoryLabels, formatDate, moderationLabels, tasteFeelingLabels } from '../../lib/format'
 import { AppHeader } from '../../components/AppHeader'
 import { StatusBadge } from '../../components/StatusBadge'
 import { useToast } from '../../components/Toast'
 
-type Tab = 'reviews' | 'comments' | 'places' | 'warnings'
+type Tab = 'taste' | 'reviews' | 'comments' | 'places' | 'warnings'
 
 export function ProfilePage() {
   const { user, isLoading } = useAuth()
   const navigate = useNavigate()
-  const [tab, setTab] = useState<Tab>('reviews')
+  const [tab, setTab] = useState<Tab>('taste')
   const [appealTarget, setAppealTarget] = useState('')
   const [appealReason, setAppealReason] = useState('')
   const [appealBusy, setAppealBusy] = useState(false)
@@ -23,6 +23,11 @@ export function ProfilePage() {
   const contributions = useQuery({
     queryKey: ['contributions'],
     queryFn: getContributions,
+    enabled: Boolean(user),
+  })
+  const tasteMap = useQuery({
+    queryKey: ['my-taste-map'],
+    queryFn: getMyTasteMap,
     enabled: Boolean(user),
   })
 
@@ -38,6 +43,7 @@ export function ProfilePage() {
     ...(data?.places.filter((item) => item.status === 'rejected' || item.status === 'hidden').map((item) => ({ key: `place:${item.id}`, label: `地点 · ${item.name}` })) ?? []),
   ]
   const tabs: Array<{ value: Tab; label: string; count: number }> = [
+    { value: 'taste', label: '味觉印记', count: tasteMap.data?.marks.length ?? 0 },
     { value: 'reviews', label: '我的评价', count: data?.reviews.length ?? 0 },
     { value: 'comments', label: '我的评论', count: data?.comments.length ?? 0 },
     { value: 'places', label: '我分享的地点', count: data?.places.length ?? 0 },
@@ -74,7 +80,8 @@ export function ProfilePage() {
           <span className="section-kicker">杭州食客</span>
           <h1>{user.displayName}</h1>
           <p>{user.email}</p>
-          <div className="profile-card__stats">
+          <div className="profile-card__stats profile-card__stats--four">
+            <div><strong>{tasteMap.data?.marks.length ?? 0}</strong><span>印记</span></div>
             <div><strong>{data?.reviews.length ?? 0}</strong><span>评价</span></div>
             <div><strong>{data?.comments.length ?? 0}</strong><span>评论</span></div>
             <div><strong>{data?.places.length ?? 0}</strong><span>地点</span></div>
@@ -85,6 +92,9 @@ export function ProfilePage() {
               <span>账号有 {user.warningCount} 次内容违规提醒</span>
             </div>
           )}
+          <button type="button" className="button button--ghost button--wide profile-public-button" onClick={() => navigate(`/foodies/${user.id}`)}>
+            查看我的公开味觉地图
+          </button>
           {(user.role === 'admin' || user.role === 'moderator') && (
             <button type="button" className="button button--ink button--wide" onClick={() => navigate('/admin')}>
               进入审核台
@@ -99,8 +109,8 @@ export function ProfilePage() {
         <section className="contributions-panel">
           <div className="page-title-row">
             <div>
-              <span className="section-kicker">我的贡献</span>
-              <h2>你在杭州地图上留下的痕迹</h2>
+              <span className="section-kicker">我的味觉档案</span>
+              <h2>你如何记住杭州</h2>
             </div>
           </div>
 
@@ -114,6 +124,35 @@ export function ProfilePage() {
 
           {contributions.isLoading && <div className="loading-block">正在整理你的贡献…</div>}
           {contributions.isError && <div className="error-block">贡献记录加载失败。</div>}
+
+          {tab === 'taste' && (
+            <div className="taste-profile-view">
+              <div className="taste-spectrum-card">
+                <div>
+                  <span className="section-kicker">味觉色谱</span>
+                  <h3>你的杭州，尝起来是什么样？</h3>
+                </div>
+                <div className="foodie-tag-spectrum">
+                  {tasteMap.data?.topTags.map((tag) => <span key={tag.tag}>{tag.tag}<small>{tag.count}</small></span>)}
+                  {tasteMap.data?.topTags.length === 0 && <p>留下第一枚味觉印记后，这里会长出你的味觉色谱。</p>}
+                </div>
+              </div>
+              <div className="contribution-list">
+                {tasteMap.data?.marks.map((mark) => (
+                  <button key={mark.id} type="button" className="contribution-item taste-contribution" onClick={() => mark.status === 'published' && navigate(`/places/${mark.placeId}`)}>
+                    <span className="contribution-item__icon"><Stamp size={18} /></span>
+                    <span className="contribution-item__body">
+                      <span className="contribution-item__top"><strong>{mark.placeName}</strong><StatusBadge status={mark.status} /></span>
+                      <span><b>{tasteFeelingLabels[mark.feeling]}</b> · {mark.tasteTags.join(' / ')} · {mark.visibility === 'private' ? '仅自己可见' : '公开'}</span>
+                      {mark.memory && <span>“{mark.memory}”</span>}
+                      <small>{formatDate(mark.updatedAt)}</small>
+                    </span>
+                  </button>
+                ))}
+                {tasteMap.data?.marks.length === 0 && <EmptyContribution text="还没有味觉印记。打开一家店，盖下你的第一枚印章。" />}
+              </div>
+            </div>
+          )}
 
           {tab === 'reviews' && (
             <div className="contribution-list">

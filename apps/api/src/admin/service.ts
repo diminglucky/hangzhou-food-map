@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, sql } from 'drizzle-orm'
+import { and, desc, eq, inArray, isNotNull, sql } from 'drizzle-orm'
 import type { AdminModerationAction } from '@foodmap/shared'
 import { adminModerationActionSchema } from '@foodmap/shared'
 import { db } from '../db/client.js'
@@ -10,6 +10,7 @@ import {
   reports,
   reviewImages,
   reviews,
+  tasteMarks,
   users,
 } from '../db/schema.js'
 import { badRequest, notFound } from '../http/errors.js'
@@ -17,7 +18,7 @@ import { getPendingAppeals, resolveAppeal } from '../appeals/service.js'
 
 export async function getAdminQueue() {
   const needsReview = ['pending', 'hidden', 'rejected'] as const
-  const [pendingPlaces, pendingReviews, pendingComments, pendingImages, openReports, pendingAppeals] = await Promise.all([
+  const [pendingPlaces, pendingReviews, pendingComments, pendingImages, pendingTasteMarks, pendingTasteMarkPhotos, openReports, pendingAppeals] = await Promise.all([
     db
       .select({
         id: places.id,
@@ -89,6 +90,41 @@ export async function getAdminQueue() {
       .limit(100),
     db
       .select({
+        id: tasteMarks.id,
+        placeId: tasteMarks.placeId,
+        placeName: places.name,
+        feeling: tasteMarks.feeling,
+        tasteTags: tasteMarks.tasteTags,
+        memory: tasteMarks.memory,
+        visibility: tasteMarks.visibility,
+        status: tasteMarks.status,
+        moderationReason: tasteMarks.moderationReason,
+        createdAt: tasteMarks.createdAt,
+        userName: users.displayName,
+      })
+      .from(tasteMarks)
+      .innerJoin(places, eq(tasteMarks.placeId, places.id))
+      .innerJoin(users, eq(tasteMarks.userId, users.id))
+      .where(inArray(tasteMarks.status, [...needsReview]))
+      .orderBy(desc(tasteMarks.createdAt))
+      .limit(100),
+    db
+      .select({
+        id: tasteMarks.id,
+        placeName: places.name,
+        photoUrl: tasteMarks.photoUrl,
+        photoStatus: tasteMarks.photoStatus,
+        createdAt: tasteMarks.updatedAt,
+        userName: users.displayName,
+      })
+      .from(tasteMarks)
+      .innerJoin(places, eq(tasteMarks.placeId, places.id))
+      .innerJoin(users, eq(tasteMarks.userId, users.id))
+      .where(and(isNotNull(tasteMarks.photoUrl), inArray(tasteMarks.photoStatus, [...needsReview])))
+      .orderBy(desc(tasteMarks.updatedAt))
+      .limit(100),
+    db
+      .select({
         id: reports.id,
         targetType: reports.targetType,
         targetId: reports.targetId,
@@ -111,12 +147,14 @@ export async function getAdminQueue() {
     reviews: pendingReviews,
     comments: pendingComments,
     images: pendingImages,
+    tasteMarks: pendingTasteMarks,
+    tasteMarkPhotos: pendingTasteMarkPhotos,
     reports: openReports,
     appeals: pendingAppeals,
   }
 }
 
-async function findTarget(targetType: 'place' | 'review' | 'comment' | 'image', targetId: string) {
+async function findTarget(targetType: 'place' | 'review' | 'comment' | 'image' | 'taste_mark' | 'taste_mark_photo', targetId: string) {
   if (targetType === 'place') {
     const [row] = await db.select().from(places).where(eq(places.id, targetId)).limit(1)
     if (!row) notFound('地点不存在')
@@ -132,6 +170,11 @@ async function findTarget(targetType: 'place' | 'review' | 'comment' | 'image', 
     if (!row) notFound('评论不存在')
     return { ownerId: row.userId, eventTargetType: 'comment' as const, eventTargetId: row.id }
   }
+  if (targetType === 'taste_mark' || targetType === 'taste_mark_photo') {
+    const [row] = await db.select().from(tasteMarks).where(eq(tasteMarks.id, targetId)).limit(1)
+    if (!row) notFound('味觉印记不存在')
+    return { ownerId: row.userId, eventTargetType: 'taste_mark' as const, eventTargetId: row.id }
+  }
   const [row] = await db
     .select({ id: reviewImages.id, reviewId: reviewImages.reviewId, userId: reviews.userId })
     .from(reviewImages)
@@ -143,7 +186,7 @@ async function findTarget(targetType: 'place' | 'review' | 'comment' | 'image', 
 }
 
 export async function moderateTarget(
-  targetType: 'place' | 'review' | 'comment' | 'image',
+  targetType: 'place' | 'review' | 'comment' | 'image' | 'taste_mark' | 'taste_mark_photo',
   targetId: string,
   input: AdminModerationAction,
   actorId: string,
@@ -164,6 +207,16 @@ export async function moderateTarget(
       .update(comments)
       .set({ status, moderationReason: parsed.reason, updatedAt: new Date() })
       .where(eq(comments.id, targetId))
+  } else if (targetType === 'taste_mark') {
+    await db
+      .update(tasteMarks)
+      .set({ status, moderationReason: parsed.reason, updatedAt: new Date() })
+      .where(eq(tasteMarks.id, targetId))
+  } else if (targetType === 'taste_mark_photo') {
+    await db
+      .update(tasteMarks)
+      .set({ photoStatus: status, updatedAt: new Date() })
+      .where(eq(tasteMarks.id, targetId))
   } else {
     await db
       .update(reviewImages)

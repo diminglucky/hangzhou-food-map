@@ -19,6 +19,7 @@ import reportRoutes from './reports/routes.js'
 import poiRoutes from './poi/routes.js'
 import profileRoutes from './profile/routes.js'
 import appealRoutes from './appeals/routes.js'
+import tasteRoutes from './taste/routes.js'
 import { localUploadRoot } from './uploads/service.js'
 import { AppError, handleError } from './http/errors.js'
 
@@ -70,13 +71,8 @@ export async function buildApp(options: FastifyServerOptions = {}) {
   await app.register(poiRoutes)
   await app.register(profileRoutes)
   await app.register(appealRoutes)
+  await app.register(tasteRoutes)
 
   app.get('/api/health', async () => ({ ok: true, city: 'hangzhou' }))
   return app
 }
-
-
-
-
-
-

@@ -1,4 +1,5 @@
-import type { PlaceCategory } from '@foodmap/shared'
+import type { PlaceCategory, TasteFeeling, TasteMarkVisibility } from '@foodmap/shared'
+export type { TasteFeeling, TasteMarkVisibility }
 export type { PlaceCategory }
 
 export type PublicUser = {
@@ -51,10 +52,76 @@ export type PlaceComment = {
   user: { id: string; displayName: string }
 }
 
+export type TasteMark = {
+  id: string
+  feeling: TasteFeeling
+  tasteTags: string[]
+  memory: string
+  visibility: TasteMarkVisibility
+  status: string
+  photoUrl: string | null
+  createdAt?: string
+  updatedAt: string
+}
+
+export type PlaceTasteMark = TasteMark & {
+  user: { id: string; displayName: string }
+}
+
+export type FoodieSummary = {
+  id: string
+  displayName: string
+  markCount: number
+  placeCount: number
+  topTags: Array<{ tag: string; count: number }>
+  latestMark: {
+    feeling: TasteFeeling
+    memory: string
+    placeName: string
+    photoUrl: string | null
+  }
+}
+
+export type FoodieMark = TasteMark & {
+  placeId: string
+  placeName: string
+  category: PlaceCategory
+  address: string
+  longitude: number
+  latitude: number
+}
+
+export type FoodieProfile = {
+  id: string
+  displayName: string
+  createdAt: string
+  markCount: number
+  placeCount: number
+  topTags: Array<{ tag: string; count: number }>
+  publicMarks: FoodieMark[]
+}
+
+export type MyTasteMark = TasteMark & {
+  placeId: string
+  placeName: string
+  category: PlaceCategory
+  address: string
+  longitude: number
+  latitude: number
+}
+
+export type MyTasteMap = {
+  markCount: number
+  topTags: Array<{ tag: string; count: number }>
+  marks: MyTasteMark[]
+}
+
 export type PlaceDetail = PlaceSummary & {
   amapPoiId: string | null
   createdAt: string
   isFavorite: boolean
+  publicTasteMarks: PlaceTasteMark[]
+  myTasteMark: TasteMark | null
   reviews: PlaceReview[]
   comments: PlaceComment[]
 }
@@ -157,6 +224,27 @@ export type AdminQueue = {
     createdAt: string
     userName: string
   }>
+  tasteMarks: Array<{
+    id: string
+    placeId: string
+    placeName: string
+    feeling: TasteFeeling
+    tasteTags: string[]
+    memory: string
+    visibility: TasteMarkVisibility
+    status: string
+    moderationReason: string | null
+    createdAt: string
+    userName: string
+  }>
+  tasteMarkPhotos: Array<{
+    id: string
+    placeName: string
+    photoUrl: string
+    photoStatus: string
+    createdAt: string
+    userName: string
+  }>
   images: Array<{
     id: string
     reviewId: string
@@ -187,4 +275,3 @@ export type AdminQueue = {
     reporterName: string | null
   }>
 }
-

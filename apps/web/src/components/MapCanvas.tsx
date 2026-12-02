@@ -32,8 +32,10 @@ type AMapNamespace = {
   Marker: new (options: Record<string, unknown>) => AMapMarker
 }
 
-function markerContent(place: PlaceSummary, active: boolean) {
-  return `<span class="map-marker__bubble map-marker__bubble--${place.category}${active ? ' is-active' : ''}">${categoryShortLabels[place.category]}</span>`
+function markerContent(place: PlaceSummary, active: boolean, label?: string, tone?: string) {
+  const markerLabel = label ?? categoryShortLabels[place.category]
+  const markerTone = tone ?? place.category
+  return `<span class="map-marker__bubble map-marker__bubble--${markerTone}${active ? ' is-active' : ''}">${markerLabel}</span>`
 }
 
 export function MapCanvas({
@@ -43,6 +45,8 @@ export function MapCanvas({
   interactive = true,
   onMapClick,
   className = '',
+  markerLabels,
+  markerTones,
 }: {
   places: PlaceSummary[]
   selectedId?: string
@@ -50,6 +54,8 @@ export function MapCanvas({
   interactive?: boolean
   onMapClick?: (longitude: number, latitude: number) => void
   className?: string
+  markerLabels?: Record<string, string>
+  markerTones?: Record<string, string>
 }) {
   const containerRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<MapLibreMap | AMapInstance | null>(null)
@@ -164,7 +170,7 @@ export function MapCanvas({
         const marker = new window.AMap.Marker({
           position: [place.longitude, place.latitude],
           anchor: 'bottom-center',
-          content: `<button type="button" class="map-marker" data-place-id="${place.id}" aria-label="查看 ${place.name}"><span class="map-marker__shadow"></span>${markerContent(place, active)}</button>`,
+          content: `<button type="button" class="map-marker" data-place-id="${place.id}" aria-label="查看 ${place.name}"><span class="map-marker__shadow"></span>${markerContent(place, active, markerLabels?.[place.id], markerTones?.[place.id])}</button>`,
           zIndex: active ? 120 : 100,
         })
         marker.on('click', () => onSelectRef.current?.(place))
@@ -175,7 +181,7 @@ export function MapCanvas({
         element.type = 'button'
         element.className = 'map-marker'
         element.setAttribute('aria-label', `查看 ${place.name}`)
-        element.innerHTML = `<span class="map-marker__shadow"></span>${markerContent(place, active)}`
+        element.innerHTML = `<span class="map-marker__shadow"></span>${markerContent(place, active, markerLabels?.[place.id], markerTones?.[place.id])}`
         element.addEventListener('click', (event) => {
           event.stopPropagation()
           onSelectRef.current?.(place)
@@ -195,7 +201,7 @@ export function MapCanvas({
         ;(map as MapLibreMap).flyTo({ center: [selected.longitude, selected.latitude], zoom: 14.6, duration: 700 })
       }
     }
-  }, [places, ready, selectedId, useAmap])
+  }, [places, ready, selectedId, useAmap, markerLabels, markerTones])
 
   return (
     <div className={`map-canvas ${className}`}>

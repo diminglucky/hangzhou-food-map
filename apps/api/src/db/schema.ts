@@ -20,6 +20,8 @@ import {
   moderationRiskLevels,
   placeCategories,
   placeSources,
+  tasteFeelings,
+  tasteMarkVisibilities,
   userRoles,
   userStatuses,
 } from '@foodmap/shared'
@@ -38,7 +40,7 @@ export const moderationSourceEnum = pgEnum('moderation_source', [
   'manual',
   'system',
 ])
-export const reportTargetEnum = pgEnum('report_target', ['place', 'review', 'comment'])
+export const reportTargetEnum = pgEnum('report_target', ['place', 'review', 'comment', 'taste_mark'])
 export const reportReasonEnum = pgEnum('report_reason', [
   'spam',
   'harassment',
@@ -48,6 +50,8 @@ export const reportReasonEnum = pgEnum('report_reason', [
 ])
 export const reportStatusEnum = pgEnum('report_status', ['open', 'resolved', 'dismissed'])
 export const penaltyTypeEnum = pgEnum('penalty_type', ['warning', 'restrict', 'ban'])
+export const tasteFeelingEnum = pgEnum('taste_feeling', tasteFeelings)
+export const tasteVisibilityEnum = pgEnum('taste_visibility', tasteMarkVisibilities)
 export const appealStatusEnum = pgEnum('appeal_status', ['pending', 'approved', 'rejected'])
 
 export const users = pgTable(
@@ -273,6 +277,35 @@ export const appeals = pgTable(
   (table) => [index('appeals_status_idx').on(table.status, table.createdAt)],
 )
 
+export const tasteMarks = pgTable(
+  'taste_marks',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    placeId: uuid('place_id')
+      .notNull()
+      .references(() => places.id, { onDelete: 'cascade' }),
+    feeling: tasteFeelingEnum('feeling').notNull(),
+    tasteTags: jsonb('taste_tags').$type<string[]>().notNull(),
+    memory: varchar('memory', { length: 280 }).default('').notNull(),
+    visibility: tasteVisibilityEnum('visibility').default('public').notNull(),
+    status: contentStatusEnum('status').default('pending').notNull(),
+    moderationReason: varchar('moderation_reason', { length: 500 }),
+    photoUrl: varchar('photo_url', { length: 800 }),
+    photoStorageKey: varchar('photo_storage_key', { length: 500 }),
+    photoStatus: contentStatusEnum('photo_status').default('pending').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('taste_marks_user_place_unique').on(table.userId, table.placeId),
+    index('taste_marks_user_visibility_idx').on(table.userId, table.visibility, table.status),
+    index('taste_marks_place_visibility_idx').on(table.placeId, table.visibility, table.status),
+  ],
+)
+
 export const appSettings = pgTable('app_settings', {
   key: varchar('key', { length: 80 }).primaryKey(),
   value: jsonb('value').$type<Record<string, unknown>>().notNull(),
@@ -290,6 +323,8 @@ export const schema = {
   reports,
   moderationEvents,
   penalties,
+  appeals,
+  tasteMarks,
   appSettings,
 }
 
@@ -299,5 +334,5 @@ export type Place = typeof places.$inferSelect
 export type Review = typeof reviews.$inferSelect
 export type Comment = typeof comments.$inferSelect
 export type ModerationEvent = typeof moderationEvents.$inferSelect
-
-
+export type TasteMark = typeof tasteMarks.$inferSelect
+export type NewTasteMark = typeof tasteMarks.$inferInsert

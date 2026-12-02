@@ -4,8 +4,13 @@ import type {
   PlaceCategory,
   PlaceDetail,
   PlaceSummary,
+  FoodieProfile,
+  FoodieSummary,
+  MyTasteMap,
   PoiResult,
   PublicUser,
+  TasteFeeling,
+  TasteMarkVisibility,
 } from '../types'
 
 export const API_URL = import.meta.env.VITE_API_URL ?? (import.meta.env.DEV ? 'http://localhost:3101' : '')
@@ -172,7 +177,7 @@ export function getAdminQueue() {
 }
 
 export function moderateTarget(
-  targetType: 'place' | 'review' | 'comment' | 'image',
+  targetType: 'place' | 'review' | 'comment' | 'image' | 'taste_mark' | 'taste_mark_photo',
   id: string,
   input: { action: 'approve' | 'reject' | 'hide'; reason: string; warnUser?: boolean },
 ) {
@@ -220,3 +225,47 @@ export function reportContent(input: {
 }
 
 
+
+export function saveTasteMark(
+  placeId: string,
+  input: {
+    feeling: TasteFeeling
+    tasteTags: string[]
+    memory: string
+    visibility: TasteMarkVisibility
+  },
+) {
+  return request<{
+    mark: { id: string; status: string; visibility: TasteMarkVisibility; photoUrl: string | null }
+    moderation: { reason: string; riskLevel: string }
+    warningCount: number
+  }>(`/api/taste-marks/place/${placeId}`, {
+    method: 'POST',
+    body: JSON.stringify(input),
+  })
+}
+
+export function uploadTasteMarkPhoto(markId: string, file: File) {
+  const formData = new FormData()
+  formData.append('file', file)
+  return request<{ photoUrl: string | null }>(`/api/taste-marks/${markId}/photo`, {
+    method: 'POST',
+    body: formData,
+  })
+}
+
+export function deleteTasteMark(markId: string) {
+  return request<void>(`/api/taste-marks/${markId}`, { method: 'DELETE' })
+}
+
+export function getFoodies() {
+  return request<{ foodies: FoodieSummary[] }>('/api/foodies')
+}
+
+export function getFoodie(userId: string) {
+  return request<{ foodie: FoodieProfile }>(`/api/foodies/${userId}`)
+}
+
+export function getMyTasteMap() {
+  return request<MyTasteMap>('/api/me/taste-map')
+}

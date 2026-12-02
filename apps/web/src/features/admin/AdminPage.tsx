@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
-import { Check, Flag, Image, MapPin, MessageCircle, ShieldCheck, Star, X } from 'lucide-react'
+import { Check, Flag, Image, MapPin, MessageCircle, ShieldCheck, Stamp, Star, X } from 'lucide-react'
 import { assetUrl, getAdminQueue, moderateTarget, resolveAppeal, resolveReport } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
 import { formatDate } from '../../lib/format'
@@ -9,7 +9,7 @@ import { AppHeader } from '../../components/AppHeader'
 import { StatusBadge } from '../../components/StatusBadge'
 import { useToast } from '../../components/Toast'
 
-type QueueTab = 'places' | 'reviews' | 'comments' | 'images' | 'appeals' | 'reports'
+type QueueTab = 'places' | 'reviews' | 'comments' | 'images' | 'marks' | 'photos' | 'appeals' | 'reports'
 
 export function AdminPage() {
   const { user, isLoading } = useAuth()
@@ -44,11 +44,13 @@ export function AdminPage() {
     { value: 'reviews', label: '评价', count: data?.reviews.length ?? 0 },
     { value: 'comments', label: '评论', count: data?.comments.length ?? 0 },
     { value: 'images', label: '图片', count: data?.images.length ?? 0 },
+    { value: 'marks', label: '味觉印记', count: data?.tasteMarks.length ?? 0 },
+    { value: 'photos', label: '印记图片', count: data?.tasteMarkPhotos.length ?? 0 },
     { value: 'appeals', label: '申诉', count: data?.appeals.length ?? 0 },
     { value: 'reports', label: '举报', count: data?.reports.length ?? 0 },
   ]
 
-  async function act(targetType: 'place' | 'review' | 'comment' | 'image', id: string, action: 'approve' | 'reject' | 'hide') {
+  async function act(targetType: 'place' | 'review' | 'comment' | 'image' | 'taste_mark' | 'taste_mark_photo', id: string, action: 'approve' | 'reject' | 'hide') {
     setBusyId(id)
     try {
       const reason = action === 'approve' ? '管理员审核通过' : action === 'hide' ? '管理员隐藏内容，等待进一步处理' : '内容不符合社区规范'
@@ -162,6 +164,30 @@ export function AdminPage() {
                 <small>{item.userName} · {item.moderationReason ?? '等待图片审核'}</small>
               </div>
               <AdminActions busy={busyId === item.id} onAction={(action) => act('image', item.id, action)} />
+            </article>
+          ))}
+
+          {tab === 'marks' && data?.tasteMarks.map((item) => (
+            <article key={item.id} className="admin-card">
+              <span className="admin-card__icon"><Stamp size={19} /></span>
+              <div className="admin-card__body">
+                <div className="admin-card__head"><strong>{item.placeName} · {item.feeling}</strong><StatusBadge status={item.status} /></div>
+                <p>{item.tasteTags.join(' / ')} · {item.memory || '没有文字记忆'}</p>
+                <small>{item.userName} · {item.visibility === 'private' ? '私密' : '公开'} · {item.moderationReason ?? '无审核说明'}</small>
+              </div>
+              <AdminActions busy={busyId === item.id} onAction={(action) => act('taste_mark', item.id, action)} />
+            </article>
+          ))}
+
+          {tab === 'photos' && data?.tasteMarkPhotos.map((item) => (
+            <article key={item.id} className="admin-card admin-card--image">
+              <img className="admin-thumb" src={assetUrl(item.photoUrl)} alt="待审核味觉印记图片" />
+              <div className="admin-card__body">
+                <div className="admin-card__head"><strong>{item.placeName}</strong><StatusBadge status={item.photoStatus} /></div>
+                <p><Image size={15} /> 味觉印记实拍</p>
+                <small>{item.userName} · {formatDate(item.createdAt)}</small>
+              </div>
+              <AdminActions busy={busyId === item.id} onAction={(action) => act('taste_mark_photo', item.id, action)} />
             </article>
           ))}
 

@@ -4,7 +4,7 @@ import { adminModerationActionSchema } from '@foodmap/shared'
 import { requireStaff } from '../auth/guards.js'
 import { getAdminQueue, handleAppeal, moderateTarget, resolveReport } from './service.js'
 
-const targetTypeSchema = z.enum(['place', 'review', 'comment', 'image'])
+const targetTypeSchema = z.enum(['place', 'review', 'comment', 'image', 'taste_mark', 'taste_mark_photo'])
 const reportResolutionSchema = z.object({ status: z.enum(['resolved', 'dismissed']) })
 const appealResolutionSchema = z.object({ status: z.enum(['approved', 'rejected']) })
 

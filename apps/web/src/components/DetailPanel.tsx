@@ -1,13 +1,14 @@
 import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { Bookmark, Flag, MapPin, MessageCircle, Share2, Star, X } from 'lucide-react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Bookmark, Flag, MapPin, MessageCircle, Share2, Star, Stamp, X } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
 import type { PlaceDetail } from '../types'
 import { addFavorite, assetUrl, removeFavorite, reportContent, submitComment } from '../lib/api'
 import { useAuth } from '../lib/auth'
-import { categoryLabels, formatDate, formatPrice, initials, ratingText } from '../lib/format'
+import { categoryLabels, formatDate, formatPrice, initials, ratingText, tasteFeelingLabels } from '../lib/format'
 import { Stars } from './Stars'
 import { ReviewComposer } from './ReviewComposer'
+import { TasteMarkComposer } from './TasteMarkComposer'
 import { useToast } from './Toast'
 
 export function DetailPanel({ place, onClose }: { place: PlaceDetail; onClose: () => void }) {
@@ -17,6 +18,7 @@ export function DetailPanel({ place, onClose }: { place: PlaceDetail; onClose: (
   const { pushToast } = useToast()
   const [favorite, setFavorite] = useState(place.isFavorite)
   const [showReviewForm, setShowReviewForm] = useState(false)
+  const [showTasteComposer, setShowTasteComposer] = useState(false)
   const [comment, setComment] = useState('')
   const [commentBusy, setCommentBusy] = useState(false)
 
@@ -32,6 +34,7 @@ export function DetailPanel({ place, onClose }: { place: PlaceDetail; onClose: (
       queryClient.invalidateQueries({ queryKey: ['me'] }),
     ])
     setShowReviewForm(false)
+    setShowTasteComposer(false)
   }
 
   async function toggleFavorite() {
@@ -139,18 +142,65 @@ export function DetailPanel({ place, onClose }: { place: PlaceDetail; onClose: (
             <span>{formatPrice(place.reviews.find((review) => review.avgPrice)?.avgPrice)}</span>
           </div>
 
-          <div className="detail-cta-row">
-            <button type="button" className="button button--primary" onClick={() => user ? setShowReviewForm((current) => !current) : requireLogin()}>
-              {showReviewForm ? '收起评价表单' : '写一条评价'}
-            </button>
-            <Link className="button button--ghost" to={`/submit?place=${place.id}`}>补充信息</Link>
+          <div className="taste-memory-chip-row">
+            {place.myTasteMark ? (
+              <div className="my-taste-chip">
+                <span>{tasteFeelingLabels[place.myTasteMark.feeling]}</span>
+                <small>{place.myTasteMark.visibility === 'private' ? '仅自己可见' : '公开印记'}</small>
+              </div>
+            ) : (
+              <div className="my-taste-chip my-taste-chip--empty">
+                <span>还没有你的味觉印记</span>
+                <small>留下第一口记忆</small>
+              </div>
+            )}
           </div>
 
+          <div className="detail-cta-row">
+            <button type="button" className="button button--primary" onClick={() => user ? setShowTasteComposer((current) => !current) : requireLogin()}>
+              <Stamp size={17} />
+              {showTasteComposer ? '收起味觉印记' : place.myTasteMark ? '更新味觉印记' : '留下味觉印记'}
+            </button>
+            <button type="button" className="button button--ghost" onClick={() => user ? setShowReviewForm((current) => !current) : requireLogin()}>
+              {showReviewForm ? '收起食评' : '写食评'}
+            </button>
+          </div>
+
+          {showTasteComposer && <TasteMarkComposer placeId={place.id} existingMark={place.myTasteMark} onSuccess={refreshPlace} />}
           {showReviewForm && <ReviewComposer placeId={place.id} onSuccess={refreshPlace} />}
+
+          <section className="detail-section taste-section">
+            <div className="section-heading">
+              <h2>这些舌头怎么记得它</h2>
+              <span>{place.publicTasteMarks.length}</span>
+            </div>
+            {place.publicTasteMarks.length === 0 ? (
+              <div className="empty-note">
+                <Stamp size={18} />
+                <span>还没有公开味觉印记，来盖下第一枚。</span>
+              </div>
+            ) : (
+              <div className="place-taste-list">
+                {place.publicTasteMarks.map((mark) => (
+                  <article key={mark.id} className="place-taste-card">
+                    <div className="place-taste-card__seal">{tasteFeelingLabels[mark.feeling]}</div>
+                    <div className="place-taste-card__body">
+                      <strong>{mark.user.displayName}</strong>
+                      <div className="taste-tag-cloud taste-tag-cloud--readonly">
+                        {mark.tasteTags.map((tag) => <span key={tag}>{tag}</span>)}
+                      </div>
+                      {mark.memory && <p>“{mark.memory}”</p>}
+                      {mark.photoUrl && <img src={assetUrl(mark.photoUrl)} alt="味觉印记实拍" loading="lazy" />}
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
+          </section>
 
           <section className="detail-section">
             <div className="section-heading">
-              <h2>食客怎么说</h2>
+              <h2>食评</h2>
               <span>{place.reviews.length}</span>
             </div>
             {place.reviews.length === 0 ? (
@@ -225,4 +275,3 @@ export function DetailPanel({ place, onClose }: { place: PlaceDetail; onClose: (
     </aside>
   )
 }
-

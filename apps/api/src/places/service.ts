@@ -13,6 +13,7 @@ import {
 } from '../db/schema.js'
 import { conflict, notFound } from '../http/errors.js'
 import { evaluateRules } from '../moderation/service.js'
+import { getPlaceTasteData } from '../taste/service.js'
 
 export type PlaceSummary = {
   id: string
@@ -111,7 +112,7 @@ export async function getPlaceDetail(placeId: string, viewerId?: string) {
 
   if (!placeRow) notFound('地点不存在或尚未公开')
 
-  const [reviewRows, commentRows, favoriteRow] = await Promise.all([
+  const [reviewRows, commentRows, favoriteRow, tasteData] = await Promise.all([
     db
       .select({
         id: reviews.id,
@@ -149,6 +150,7 @@ export async function getPlaceDetail(placeId: string, viewerId?: string) {
           .where(and(eq(favorites.placeId, placeId), eq(favorites.userId, viewerId)))
           .limit(1)
       : Promise.resolve([]),
+    getPlaceTasteData(placeId, viewerId),
   ])
 
   const reviewIds = reviewRows.map((review) => review.id)
@@ -193,6 +195,8 @@ export async function getPlaceDetail(placeId: string, viewerId?: string) {
       images: imagesByReview.get(review.id) ?? [],
       user: { id: review.userId, displayName: review.displayName },
     })),
+    publicTasteMarks: tasteData.publicTasteMarks,
+    myTasteMark: tasteData.myTasteMark,
     comments: commentRows.map((comment) => ({
       ...comment,
       user: { id: comment.userId, displayName: comment.displayName },
@@ -261,8 +265,3 @@ export async function createPlace(input: CreatePlaceInput, userId: string) {
 
   return created
 }
-
-
-
-
-

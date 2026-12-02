@@ -6,6 +6,7 @@ import {
   placeQuerySchema,
   registerInputSchema,
   reviewInputSchema,
+  tasteMarkInputSchema,
 } from './index'
 
 describe('registerInputSchema', () => {
@@ -93,5 +94,36 @@ describe('review and comment schemas', () => {
 
   it('rejects empty comments', () => {
     expect(() => commentInputSchema.parse({ content: '   ' })).toThrow()
+  })
+})
+
+describe('tasteMarkInputSchema', () => {
+  it('creates a public taste mark by default', () => {
+    const value = tasteMarkInputSchema.parse({
+      feeling: 'worth_trip',
+      tasteTags: ['锅气', '鲜'],
+      memory: '为了这一口拌川，值得从城西过来。',
+    })
+
+    expect(value.visibility).toBe('public')
+    expect(value.tasteTags).toHaveLength(2)
+  })
+
+  it('rejects more than three taste tags', () => {
+    expect(() => tasteMarkInputSchema.parse({
+      feeling: 'revisit',
+      tasteTags: ['锅气', '鲜', '糯', '酥'],
+      memory: '',
+    })).toThrow()
+  })
+
+  it('accepts a private mark', () => {
+    const value = tasteMarkInputSchema.parse({
+      feeling: 'inner_circle',
+      tasteTags: ['烟火气'],
+      memory: '只带熟人去。',
+      visibility: 'private',
+    })
+    expect(value.visibility).toBe('private')
   })
 })

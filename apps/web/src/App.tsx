@@ -4,12 +4,14 @@ import { AuthPage } from './features/auth/AuthPage'
 import { SubmitPage } from './features/submit/SubmitPage'
 import { ProfilePage } from './features/profile/ProfilePage'
 import { AdminPage } from './features/admin/AdminPage'
+import { FoodiePage } from './features/map/FoodiePage'
 
 export default function App() {
   return (
     <Routes>
       <Route path="/" element={<MapPage />} />
       <Route path="/places/:id" element={<MapPage />} />
+      <Route path="/foodies/:userId" element={<FoodiePage />} />
       <Route path="/login" element={<AuthPage mode="login" />} />
       <Route path="/register" element={<AuthPage mode="register" />} />
       <Route path="/submit" element={<SubmitPage />} />

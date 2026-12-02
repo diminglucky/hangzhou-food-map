@@ -3,10 +3,10 @@ import { eq } from 'drizzle-orm'
 import { reportInputSchema } from '@foodmap/shared'
 import { requireUser } from '../auth/guards.js'
 import { db } from '../db/client.js'
-import { comments, places, reports, reviews } from '../db/schema.js'
+import { comments, places, reports, reviews, tasteMarks } from '../db/schema.js'
 import { badRequest } from '../http/errors.js'
 
-async function targetExists(targetType: 'place' | 'review' | 'comment', targetId: string) {
+async function targetExists(targetType: 'place' | 'review' | 'comment' | 'taste_mark', targetId: string) {
   if (targetType === 'place') {
     const [row] = await db.select({ id: places.id }).from(places).where(eq(places.id, targetId)).limit(1)
     return Boolean(row)
@@ -15,7 +15,11 @@ async function targetExists(targetType: 'place' | 'review' | 'comment', targetId
     const [row] = await db.select({ id: reviews.id }).from(reviews).where(eq(reviews.id, targetId)).limit(1)
     return Boolean(row)
   }
-  const [row] = await db.select({ id: comments.id }).from(comments).where(eq(comments.id, targetId)).limit(1)
+  if (targetType === 'comment') {
+    const [row] = await db.select({ id: comments.id }).from(comments).where(eq(comments.id, targetId)).limit(1)
+    return Boolean(row)
+  }
+  const [row] = await db.select({ id: tasteMarks.id }).from(tasteMarks).where(eq(tasteMarks.id, targetId)).limit(1)
   return Boolean(row)
 }
 

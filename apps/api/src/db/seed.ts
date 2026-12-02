@@ -7,6 +7,7 @@ import {
   places,
   reviewImages,
   reviews,
+  tasteMarks,
   users,
 } from './schema.js'
 
@@ -402,6 +403,74 @@ async function main() {
         { userId: userIds.acha, placeId: placeIds.songhu },
       ])
       .onConflictDoNothing()
+    await tx
+      .insert(tasteMarks)
+      .values([
+        {
+          userId: userIds.xiaohang,
+          placeId: placeIds.fanglaoda,
+          feeling: 'worth_trip',
+          tasteTags: ['锅气', '香'],
+          memory: '加班后吃到一口滚烫的拌川，整个人都被拉回杭州。',
+          visibility: 'public',
+          status: 'published',
+        },
+        {
+          userId: userIds.xiaohang,
+          placeId: placeIds.youbu,
+          feeling: 'revisit',
+          tasteTags: ['烟火气', '鲜'],
+          memory: '周末早起排队买豆浆，是杭州清晨最具体的样子。',
+          visibility: 'public',
+          status: 'published',
+        },
+        {
+          userId: userIds.xiaohang,
+          placeId: placeIds.hupanju,
+          feeling: 'inner_circle',
+          tasteTags: ['清淡', '香'],
+          memory: '只带外地朋友来，坐一下午看湖面发呆。',
+          visibility: 'private',
+          status: 'published',
+        },
+        {
+          userId: userIds.wuliu,
+          placeId: placeIds.louwailou,
+          feeling: 'worth_trip',
+          tasteTags: ['鲜', '偏甜'],
+          memory: '游客很多，但一桌杭帮菜端上来还是很像记忆里的杭州。',
+          visibility: 'public',
+          status: 'published',
+        },
+        {
+          userId: userIds.wuliu,
+          placeId: placeIds.zhiweiguan,
+          feeling: 'inner_circle',
+          tasteTags: ['清淡', '香'],
+          memory: '带父母吃饭不会出错，园林里慢慢吃很舒服。',
+          visibility: 'public',
+          status: 'published',
+        },
+        {
+          userId: userIds.acha,
+          placeId: placeIds.juying,
+          feeling: 'revisit',
+          tasteTags: ['锅气', '鲜'],
+          memory: '片儿川是我的日常安全牌，想不到吃什么就来。',
+          visibility: 'public',
+          status: 'published',
+        },
+        {
+          userId: userIds.acha,
+          placeId: placeIds.qingteng,
+          feeling: 'inner_circle',
+          tasteTags: ['糯', '偏甜'],
+          memory: '适合和熟人坐很久，茶点比聊天更让人记得。',
+          visibility: 'public',
+          status: 'published',
+        },
+      ])
+      .onConflictDoNothing()
   })
 
   const count = await db.select({ id: places.id }).from(places)
@@ -416,4 +485,3 @@ main()
   .finally(async () => {
     await pool.end()
   })
-

@@ -162,7 +162,7 @@ export const adminModerationActionSchema = z.object({
 export type AdminModerationAction = z.infer<typeof adminModerationActionSchema>
 
 export const reportInputSchema = z.object({
-  targetType: z.enum(['place', 'review', 'comment']),
+  targetType: z.enum(['place', 'review', 'comment', 'taste_mark']),
   targetId: z.string().uuid(),
   reason: z.enum(['spam', 'harassment', 'false-info', 'illegal', 'other']),
   details: z.string().trim().max(500).default(''),
@@ -177,3 +177,42 @@ export const appealInputSchema = z.object({
   reason: z.string().trim().min(10, '申诉理由至少 10 个字').max(1000),
 })
 export type AppealInput = z.infer<typeof appealInputSchema>
+
+export const tasteFeelings = [
+  'want_to_try',
+  'worth_trip',
+  'revisit',
+  'inner_circle',
+  'not_for_me',
+] as const
+export const tasteFeelingSchema = z.enum(tasteFeelings)
+export type TasteFeeling = z.infer<typeof tasteFeelingSchema>
+
+export const tasteMarkVisibilities = ['public', 'private'] as const
+export const tasteMarkVisibilitySchema = z.enum(tasteMarkVisibilities)
+export type TasteMarkVisibility = z.infer<typeof tasteMarkVisibilitySchema>
+
+export const tasteTagPalette = [
+  '锅气',
+  '鲜',
+  '糯',
+  '酥',
+  '偏甜',
+  '清淡',
+  '烟火气',
+  '辣',
+  '香',
+  '有创意',
+] as const
+
+export const tasteMarkInputSchema = z.object({
+  feeling: tasteFeelingSchema,
+  tasteTags: z
+    .array(z.string().trim().min(1).max(12))
+    .min(1, '至少选择一个味觉标签')
+    .max(3, '最多选择三个味觉标签')
+    .transform((items) => [...new Set(items)]),
+  memory: z.string().trim().max(280, '味觉记忆不能超过 280 字').default(''),
+  visibility: tasteMarkVisibilitySchema.default('public'),
+})
+export type TasteMarkInput = z.infer<typeof tasteMarkInputSchema>

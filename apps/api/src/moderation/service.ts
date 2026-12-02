@@ -152,7 +152,7 @@ export async function moderateUserText(
 }
 
 export async function recordModerationOutcome(input: {
-  targetType: 'place' | 'review' | 'comment'
+  targetType: 'place' | 'review' | 'comment' | 'taste_mark'
   targetId: string
   result: ModerationResult
   engine: 'rule' | 'ai' | 'cloud' | 'manual' | 'system'
@@ -185,4 +185,3 @@ export async function recordModerationOutcome(input: {
   })
   return updated?.warningCount ?? 1
 }
-

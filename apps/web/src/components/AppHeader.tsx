@@ -27,7 +27,7 @@ export function AppHeader({ variant = 'transparent' }: { variant?: 'transparent'
         {user && (
           <NavLink to="/profile">
             <UserRound size={17} />
-            我的贡献
+            味觉档案
           </NavLink>
         )}
         {user && (user.role === 'admin' || user.role === 'moderator') && (
