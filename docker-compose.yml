@@ -1,0 +1,21 @@
+name: hangzhou-food-map
+
+services:
+  postgres:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_DB: foodmap
+      POSTGRES_USER: foodmap
+      POSTGRES_PASSWORD: foodmap_dev
+    ports:
+      - "5433:5432"
+    volumes:
+      - foodmap_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U foodmap -d foodmap"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  foodmap_pgdata:

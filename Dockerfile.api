@@ -1,0 +1,17 @@
+FROM node:24-bookworm-slim
+
+RUN corepack enable
+WORKDIR /app
+
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
+COPY apps/api/package.json apps/api/package.json
+COPY packages/shared/package.json packages/shared/package.json
+RUN pnpm install --frozen-lockfile
+
+COPY apps/api apps/api
+COPY packages/shared packages/shared
+RUN pnpm --filter @foodmap/api build
+
+ENV NODE_ENV=production
+EXPOSE 3101
+CMD ["sh", "-c", "pnpm --filter @foodmap/api db:migrate && node apps/api/dist/server.js"]

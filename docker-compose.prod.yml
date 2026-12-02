@@ -1,0 +1,52 @@
+name: hangzhou-food-map-prod
+
+services:
+  postgres:
+    image: postgis/postgis:16-3.4
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: foodmap
+      POSTGRES_USER: foodmap
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - foodmap_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U foodmap -d foodmap"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    restart: unless-stopped
+    env_file:
+      - .env.production
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://foodmap:${POSTGRES_PASSWORD}@postgres:5432/foodmap
+      API_PORT: 3101
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - foodmap_uploads:/app/apps/api/.data/uploads
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.web
+      args:
+        VITE_API_URL: ""
+        VITE_AMAP_KEY: ${VITE_AMAP_KEY}
+        VITE_AMAP_SECURITY_CODE: ${VITE_AMAP_SECURITY_CODE}
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    depends_on:
+      - api
+
+volumes:
+  foodmap_pgdata:
+  foodmap_uploads:

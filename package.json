@@ -1,0 +1,26 @@
+{
+  "name": "hangzhou-food-map",
+  "private": true,
+  "version": "0.1.0",
+  "packageManager": "pnpm@11.25.0",
+  "scripts": {
+    "dev": "pnpm --parallel --filter @foodmap/api --filter @foodmap/web dev",
+    "dev:api": "pnpm --filter @foodmap/api dev",
+    "dev:web": "pnpm --filter @foodmap/web dev",
+    "build": "pnpm -r --if-present build",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "test": "pnpm -r --if-present test",
+    "lint": "pnpm -r --if-present lint",
+    "db:generate": "pnpm --filter @foodmap/api db:generate",
+    "db:migrate": "pnpm --filter @foodmap/api db:migrate",
+    "db:seed": "pnpm --filter @foodmap/api db:seed",
+    "format:check": "prettier --check .",
+    "format": "prettier --write ."
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "prettier": "^3.8.2",
+    "typescript": "~7.0.2",
+    "vitest": "^4.0.18"
+  }
+}
