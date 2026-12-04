@@ -296,6 +296,7 @@ export const tasteMarks = pgTable(
     photoUrl: varchar('photo_url', { length: 800 }),
     photoStorageKey: varchar('photo_storage_key', { length: 500 }),
     photoStatus: contentStatusEnum('photo_status').default('pending').notNull(),
+    photoModerationReason: varchar('photo_moderation_reason', { length: 500 }),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
   },

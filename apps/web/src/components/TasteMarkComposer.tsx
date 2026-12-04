@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Camera, Eye, EyeOff, Sparkles } from 'lucide-react'
 import { tasteFeelings, tasteTagPalette, type TasteFeeling, type TasteMarkVisibility } from '@foodmap/shared'
-import { saveTasteMark, uploadTasteMarkPhoto } from '../lib/api'
+import { deleteTasteMark, saveTasteMark, uploadTasteMarkPhoto } from '../lib/api'
 import { tasteFeelingLabels } from '../lib/format'
 import type { TasteMark } from '../types'
 import { useToast } from './Toast'
@@ -21,6 +21,7 @@ export function TasteMarkComposer({ placeId, existingMark, onSuccess }: { placeI
   const [visibility, setVisibility] = useState<TasteMarkVisibility>(existingMark?.visibility ?? 'public')
   const [file, setFile] = useState<File | null>(null)
   const [busy, setBusy] = useState(false)
+  const [deleting, setDeleting] = useState(false)
   const { pushToast } = useToast()
 
   function toggleTag(tag: string) {
@@ -54,6 +55,21 @@ export function TasteMarkComposer({ placeId, existingMark, onSuccess }: { placeI
       pushToast(error instanceof Error ? error.message : '味觉印记保存失败', 'error')
     } finally {
       setBusy(false)
+    }
+  }
+
+  async function handleDelete() {
+    if (!existingMark) return
+    if (!window.confirm('删除这枚味觉印记？删除后无法恢复。')) return
+    setDeleting(true)
+    try {
+      await deleteTasteMark(existingMark.id)
+      pushToast('味觉印记已删除', 'success')
+      onSuccess()
+    } catch (error) {
+      pushToast(error instanceof Error ? error.message : '删除失败', 'error')
+    } finally {
+      setDeleting(false)
     }
   }
 
@@ -93,7 +109,14 @@ export function TasteMarkComposer({ placeId, existingMark, onSuccess }: { placeI
       </div>
       <div className="taste-composer__footer">
         <span><Sparkles size={14} /> 公开印记会经过内容审核</span>
-        <button type="submit" className="button button--primary" disabled={busy}>{busy ? '盖印中…' : existingMark ? '更新这枚印记' : '盖下这枚印记'}</button>
+        <div className="taste-composer__footer-actions">
+          {existingMark && (
+            <button type="button" className="text-button text-button--danger" onClick={handleDelete} disabled={deleting || busy}>
+              {deleting ? '删除中…' : '删除印记'}
+            </button>
+          )}
+          <button type="submit" className="button button--primary" disabled={busy || deleting}>{busy ? '盖印中…' : existingMark ? '更新这枚印记' : '盖下这枚印记'}</button>
+        </div>
       </div>
     </form>
   )

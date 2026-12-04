@@ -9,7 +9,7 @@ type TencentResponse = {
   Keywords?: string[]
 }
 
-function categoryForLabel(label: string | undefined): ModerationCategory {
+export function categoryForLabel(label: string | undefined): ModerationCategory {
   switch (label) {
     case 'Porn':
     case 'Sexy':

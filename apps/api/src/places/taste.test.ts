@@ -53,6 +53,28 @@ describe('taste atlas API', () => {
     markId = response.json().mark.id
   })
 
+  it('uploads a taste mark photo into the moderation queue', async () => {
+    const boundary = '----taste-photo-test'
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9Z5ZkAAAAASUVORK5CYII=', 'base64')
+    const body = Buffer.concat([
+      Buffer.from(`--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="taste.png"\r\nContent-Type: image/png\r\n\r\n`),
+      png,
+      Buffer.from(`\r\n--${boundary}--\r\n`),
+    ])
+    const response = await app.inject({
+      method: 'POST',
+      url: `/api/taste-marks/${markId}/photo`,
+      headers: {
+        cookie,
+        'content-type': `multipart/form-data; boundary=${boundary}`,
+        'content-length': String(body.length),
+      },
+      payload: body,
+    })
+    expect(response.statusCode).toBe(201)
+    expect(response.json().mark.photoStatus).toBe('pending')
+  })
+
   it('shows the public mark on place details and foodie discovery', async () => {
     const detail = await app.inject({ method: 'GET', url: `/api/places/${placeId}` })
     expect(detail.statusCode).toBe(200)

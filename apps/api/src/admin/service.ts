@@ -114,6 +114,7 @@ export async function getAdminQueue() {
         placeName: places.name,
         photoUrl: tasteMarks.photoUrl,
         photoStatus: tasteMarks.photoStatus,
+        photoModerationReason: tasteMarks.photoModerationReason,
         createdAt: tasteMarks.updatedAt,
         userName: users.displayName,
       })
@@ -215,7 +216,7 @@ export async function moderateTarget(
   } else if (targetType === 'taste_mark_photo') {
     await db
       .update(tasteMarks)
-      .set({ photoStatus: status, updatedAt: new Date() })
+      .set({ photoStatus: status, photoModerationReason: parsed.reason, updatedAt: new Date() })
       .where(eq(tasteMarks.id, targetId))
   } else {
     await db

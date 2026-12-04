@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { combineModerationResults, evaluateRules, resolveModerationStatus } from './service.js'
 import { mapTencentModerationResponse } from './tencent.js'
+import { mapTencentImageModerationResponse } from './tencent-image.js'
 
 describe('evaluateRules', () => {
   it('allows normal food comments', () => {
@@ -76,6 +77,26 @@ describe('mapTencentModerationResponse', () => {
 
   it('maps a pass decision to safe', () => {
     const result = mapTencentModerationResponse({ Suggestion: 'Pass', Score: 99 })
+    expect(result.riskLevel).toBe('none')
+    expect(result.suggestedAction).toBe('allow')
+  })
+})
+
+describe('mapTencentImageModerationResponse', () => {
+  it('maps a blocked porn image to high risk', () => {
+    const result = mapTencentImageModerationResponse({
+      Suggestion: 'Block',
+      Label: 'Porn',
+      Score: 98,
+      SubLabel: 'SexBehavior',
+    })
+    expect(result.riskLevel).toBe('high')
+    expect(result.category).toBe('sexual')
+    expect(result.suggestedAction).toBe('hide')
+  })
+
+  it('maps a passed image to safe', () => {
+    const result = mapTencentImageModerationResponse({ Suggestion: 'Pass', Label: 'Normal', Score: 99 })
     expect(result.riskLevel).toBe('none')
     expect(result.suggestedAction).toBe('allow')
   })

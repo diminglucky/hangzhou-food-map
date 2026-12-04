@@ -59,7 +59,9 @@ pnpm dev
 
 - `TENCENT_CLOUD_SECRET_ID` / `TENCENT_CLOUD_SECRET_KEY`
 - `TENCENT_CLOUD_TMS_REGION`
-- `TENCENT_CLOUD_TMS_BIZ_TYPE`：腾讯云内容安全策略 ID
+- `TENCENT_CLOUD_TMS_BIZ_TYPE`：腾讯云文本内容安全策略 ID
+- `TENCENT_CLOUD_IMS_REGION`：腾讯云图片内容安全地域
+- `TENCENT_CLOUD_IMS_BIZ_TYPE`：腾讯云图片内容安全策略 ID
 - `AI_MODERATION_BASE_URL`：OpenAI 兼容接口根地址，例如 `https://api.example.com/v1`
 - `AI_MODERATION_API_KEY`
 - `AI_MODERATION_MODEL`
@@ -109,7 +111,7 @@ docker compose -f docker-compose.prod.yml exec api pnpm --filter @foodmap/api db
 
 ## 味觉档案
 
-每个登录用户都可以在地点详情中留下自己的味觉印记。印记默认公开，也可以设置为仅自己可见；公开印记会经过与食评相同的内容审核流程。
+每个登录用户都可以在地点详情中留下自己的味觉印记。印记默认公开，也可以设置为仅自己可见；公开印记文本会经过规则、腾讯云文本安全和 AI 审核；实拍图会进入腾讯云图片安全审核，无法自动判断或服务不可用时转人工复核。
 
 地图首页的“看食客”模式可以打开其他用户的公开味觉地图，从个人味觉标签和短句中发现地点。
 

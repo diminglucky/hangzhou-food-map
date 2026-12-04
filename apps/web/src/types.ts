@@ -242,6 +242,7 @@ export type AdminQueue = {
     placeName: string
     photoUrl: string
     photoStatus: string
+    photoModerationReason: string | null
     createdAt: string
     userName: string
   }>

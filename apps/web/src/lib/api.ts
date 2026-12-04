@@ -245,12 +245,41 @@ export function saveTasteMark(
   })
 }
 
-export function uploadTasteMarkPhoto(markId: string, file: File) {
-  const formData = new FormData()
-  formData.append('file', file)
-  return request<{ photoUrl: string | null }>(`/api/taste-marks/${markId}/photo`, {
+export function getUploadConfig() {
+  return request<{ mode: 'local' | 's3' }>('/api/uploads/config')
+}
+
+export async function uploadTasteMarkPhoto(markId: string, file: File) {
+  const config = await getUploadConfig()
+  if (config.mode === 'local') {
+    const formData = new FormData()
+    formData.append('file', file)
+    return request<{ photoUrl: string | null }>(`/api/taste-marks/${markId}/photo`, {
+      method: 'POST',
+      body: formData,
+    })
+  }
+
+  const contentType = file.type
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(contentType)) {
+    throw new ApiError('只支持 JPG、PNG 或 WebP 图片', 400)
+  }
+  const presigned = await request<{ uploadUrl: string; storageKey: string }>(
+    `/api/taste-marks/${markId}/photo/presign`,
+    {
+      method: 'POST',
+      body: JSON.stringify({ contentType, size: file.size, fileName: file.name }),
+    },
+  )
+  const upload = await fetch(presigned.uploadUrl, {
+    method: 'PUT',
+    headers: { 'Content-Type': contentType },
+    body: file,
+  })
+  if (!upload.ok) throw new ApiError('图片上传失败', upload.status)
+  return request<{ photoUrl: string | null }>(`/api/taste-marks/${markId}/photo/complete`, {
     method: 'POST',
-    body: formData,
+    body: JSON.stringify({ storageKey: presigned.storageKey, contentType }),
   })
 }
 

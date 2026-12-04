@@ -33,6 +33,12 @@ export const env = {
     region: process.env.TENCENT_CLOUD_TMS_REGION ?? 'ap-guangzhou',
     bizType: process.env.TENCENT_CLOUD_TMS_BIZ_TYPE ?? '',
   },
+  tencentImageModeration: {
+    secretId: process.env.TENCENT_CLOUD_SECRET_ID ?? '',
+    secretKey: process.env.TENCENT_CLOUD_SECRET_KEY ?? '',
+    region: process.env.TENCENT_CLOUD_IMS_REGION ?? 'ap-guangzhou',
+    bizType: process.env.TENCENT_CLOUD_IMS_BIZ_TYPE ?? '',
+  },
   s3: {
     endpoint: process.env.S3_ENDPOINT ?? 'http://localhost:9000',
     region: process.env.S3_REGION ?? 'us-east-1',
@@ -52,4 +58,3 @@ if (env.nodeEnv === 'production') {
     throw new Error('SESSION_COOKIE_NAME must be configured in production')
   }
 }
-

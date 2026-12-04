@@ -216,3 +216,10 @@ export const tasteMarkInputSchema = z.object({
   visibility: tasteMarkVisibilitySchema.default('public'),
 })
 export type TasteMarkInput = z.infer<typeof tasteMarkInputSchema>
+
+export const tasteMarkPhotoPresignSchema = z.object({
+  contentType: z.enum(['image/jpeg', 'image/png', 'image/webp']),
+  size: z.number().int().min(1).max(8 * 1024 * 1024),
+  fileName: z.string().trim().min(1).max(160),
+})
+export type TasteMarkPhotoPresignInput = z.infer<typeof tasteMarkPhotoPresignSchema>

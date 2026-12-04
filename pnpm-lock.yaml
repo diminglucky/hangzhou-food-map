@@ -68,6 +68,9 @@ importers:
       pg:
         specifier: ^8.18.0
         version: 8.23.1
+      tencentcloud-sdk-nodejs-ims:
+        specifier: ^4.1.339
+        version: 4.1.339
       tencentcloud-sdk-nodejs-tms:
         specifier: ^4.1.339
         version: 4.1.339
@@ -2532,6 +2535,10 @@ packages:
     resolution: {integrity: sha512-FlRJzgFYqSz1blKyN39Jhy/WdK3VuyFkn2+naKJfpwWcSpLF0F9AqSzPAtgorb5/Ezs8sLmFSCuaqFcCw+uIWw==}
     engines: {node: '>=10'}
 
+  tencentcloud-sdk-nodejs-ims@4.1.339:
+    resolution: {integrity: sha512-TiNiSMUuJnSGRJulguZ0zANYRf0XjGmRGCwYV8YNZjmKUST34YkTyXgy5cFtW3ImUAcui36r0A6c5hVii3xWlQ==}
+    engines: {node: '>=10'}
+
   tencentcloud-sdk-nodejs-tms@4.1.339:
     resolution: {integrity: sha512-rBz36DZYKUi14lOMeanoT89LkjE2iXPg0O6Uhz4xEFuXjqZi0eylUlhZ88uzbiK2f0RYPVNr5WiSwtB8XYV5Hw==}
     engines: {node: '>=10'}
@@ -4652,6 +4659,14 @@ snapshots:
       node-fetch: 2.7.0
       tslib: 1.13.0
       uuid: 9.0.1
+    transitivePeerDependencies:
+      - encoding
+      - supports-color
+
+  tencentcloud-sdk-nodejs-ims@4.1.339:
+    dependencies:
+      tencentcloud-sdk-nodejs-common: 4.1.220
+      tslib: 1.13.0
     transitivePeerDependencies:
       - encoding
       - supports-color

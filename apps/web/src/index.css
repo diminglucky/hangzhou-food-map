@@ -98,6 +98,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 }
 .text-button:hover { color: var(--jade); }
 .text-button--light { color: rgba(255,255,255,0.78); }
+.text-button--danger { color: var(--danger); }
+.text-button--danger:hover { color: #8f2d27; }
 .text-button--light:hover { color: #fff; }
 .section-kicker {
   display: inline-flex;
@@ -683,6 +685,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .visibility-toggle.is-public { color: var(--jade-dark); background: var(--jade-soft); border-color: rgba(46,106,84,0.2); }
 .taste-composer__footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .taste-composer__footer > span { display: inline-flex; align-items: center; gap: 5px; color: var(--muted); font-size: 9px; }
+.taste-composer__footer-actions { display: flex; align-items: center; gap: 12px; }
 .place-taste-list { display: flex; flex-direction: column; gap: 11px; }
 .place-taste-card { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 10px; padding: 13px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface-soft); }
 .place-taste-card__seal { height: 58px; border-radius: 16px 16px 16px 6px; background: var(--orange); color: #fff; display: grid; place-items: center; text-align: center; padding: 5px; font-family: var(--display); font-size: 13px; line-height: 1.2; font-weight: 700; box-shadow: inset 0 0 0 2px rgba(255,255,255,0.2); }

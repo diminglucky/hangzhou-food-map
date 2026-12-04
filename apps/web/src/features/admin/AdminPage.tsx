@@ -185,7 +185,7 @@ export function AdminPage() {
               <div className="admin-card__body">
                 <div className="admin-card__head"><strong>{item.placeName}</strong><StatusBadge status={item.photoStatus} /></div>
                 <p><Image size={15} /> 味觉印记实拍</p>
-                <small>{item.userName} · {formatDate(item.createdAt)}</small>
+                <small>{item.userName} · {item.photoModerationReason ?? '等待图片审核'} · {formatDate(item.createdAt)}</small>
               </div>
               <AdminActions busy={busyId === item.id} onAction={(action) => act('taste_mark_photo', item.id, action)} />
             </article>

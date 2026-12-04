@@ -1,15 +1,24 @@
 import type { FastifyInstance } from 'fastify'
-import { tasteMarkInputSchema } from '@foodmap/shared'
+import { z } from 'zod'
+import { tasteMarkInputSchema, tasteMarkPhotoPresignSchema } from '@foodmap/shared'
 import { requireActiveUser, requireUser } from '../auth/guards.js'
 import { AppError } from '../http/errors.js'
 import {
   deleteTasteMark,
   getFoodieProfile,
   getMyTasteMap,
+  completeTasteMarkPhoto,
   listFoodies,
+  presignTasteMarkPhoto,
   uploadTasteMarkPhoto,
   upsertTasteMark,
 } from './service.js'
+
+const completePhotoSchema = z.object({
+  storageKey: z.string().min(1).max(500),
+  contentType: z.enum(['image/jpeg', 'image/png', 'image/webp']),
+})
+
 
 export default async function tasteRoutes(app: FastifyInstance) {
   app.post<{ Params: { placeId: string } }>(
@@ -44,6 +53,23 @@ export default async function tasteRoutes(app: FastifyInstance) {
       stream: part.file,
     })
     return reply.status(201).send(result)
+  })
+
+  app.post<{ Params: { id: string } }>('/api/taste-marks/:id/photo/presign', async (request) => {
+    const user = requireActiveUser(request)
+    const input = tasteMarkPhotoPresignSchema.parse(request.body)
+    return presignTasteMarkPhoto(request.params.id, user.id, input)
+  })
+
+  app.post<{ Params: { id: string } }>('/api/taste-marks/:id/photo/complete', async (request) => {
+    const user = requireActiveUser(request)
+    const input = completePhotoSchema.parse(request.body)
+    return completeTasteMarkPhoto({
+      markId: request.params.id,
+      userId: user.id,
+      storageKey: input.storageKey,
+      contentType: input.contentType,
+    })
   })
 
   app.get('/api/foodies', async () => ({ foodies: await listFoodies() }))

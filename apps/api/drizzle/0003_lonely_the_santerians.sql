@@ -1,0 +1,1 @@
+ALTER TABLE "taste_marks" ADD COLUMN "photo_moderation_reason" varchar(500);

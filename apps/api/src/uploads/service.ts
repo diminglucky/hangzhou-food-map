@@ -29,7 +29,7 @@ const s3 = uploadMode === 's3'
     })
   : null
 
-const extensionByMime: Record<PresignUploadInput['contentType'], string> = {
+export const extensionByMime: Record<PresignUploadInput['contentType'], string> = {
   'image/jpeg': 'jpg',
   'image/png': 'png',
   'image/webp': 'webp',
@@ -71,18 +71,23 @@ export async function createLocalUpload(input: {
   return { image, publicUrl }
 }
 
+export async function presignS3Object(key: string, contentType: PresignUploadInput['contentType']) {
+  if (!s3) throw new Error('S3 is not configured')
+  const command = new PutObjectCommand({
+    Bucket: env.s3.bucket,
+    Key: key,
+    ContentType: contentType,
+  })
+  const uploadUrl = await getSignedUrl(s3, command, { expiresIn: 300 })
+  const publicUrl = `${env.s3.publicBaseUrl.replace(/\/$/, '')}/${key}`
+  return { uploadUrl, publicUrl, storageKey: key, expiresIn: 300 }
+}
+
 export async function presignUpload(input: PresignUploadInput, userId: string) {
   const parsed = presignUploadInputSchema.parse(input)
   if (!s3) throw new Error('S3 is not configured')
   await assertReviewOwner(parsed.reviewId, userId)
   const extension = extensionByMime[parsed.contentType]
   const key = `reviews/${userId}/${parsed.reviewId}/${randomUUID()}.${extension}`
-  const command = new PutObjectCommand({
-    Bucket: env.s3.bucket,
-    Key: key,
-    ContentType: parsed.contentType,
-  })
-  const uploadUrl = await getSignedUrl(s3, command, { expiresIn: 300 })
-  const publicUrl = `${env.s3.publicBaseUrl.replace(/\/$/, '')}/${key}`
-  return { uploadUrl, publicUrl, storageKey: key, expiresIn: 300 }
+  return presignS3Object(key, parsed.contentType)
 }

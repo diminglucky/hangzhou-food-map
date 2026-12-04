@@ -1,19 +1,20 @@
 import { randomUUID } from 'node:crypto'
 import { createWriteStream } from 'node:fs'
-import { mkdir } from 'node:fs/promises'
+import { mkdir, readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { pipeline } from 'node:stream/promises'
 import { and, desc, eq } from 'drizzle-orm'
-import type { TasteMarkInput } from '@foodmap/shared'
-import { tasteMarkInputSchema } from '@foodmap/shared'
+import type { TasteMarkInput, TasteMarkPhotoPresignInput } from '@foodmap/shared'
+import { tasteMarkInputSchema, tasteMarkPhotoPresignSchema } from '@foodmap/shared'
 import { env } from '../config.js'
 import { db } from '../db/client.js'
 import { places, tasteMarks, users } from '../db/schema.js'
-import { forbidden, notFound } from '../http/errors.js'
+import { AppError, forbidden, notFound } from '../http/errors.js'
 import { createAiModerator } from '../moderation/ai.js'
 import { createTencentModerator } from '../moderation/tencent.js'
+import { createTencentImageModerator } from '../moderation/tencent-image.js'
 import { moderateUserText, recordModerationOutcome, resolveModerationStatus } from '../moderation/service.js'
-import { localUploadRoot } from '../uploads/service.js'
+import { extensionByMime, localUploadRoot, presignS3Object } from '../uploads/service.js'
 
 const aiModerator = createAiModerator({
   baseUrl: env.aiModerationBaseUrl,
@@ -21,12 +22,7 @@ const aiModerator = createAiModerator({
   model: env.aiModerationModel,
 })
 const cloudModerator = createTencentModerator(env.tencentModeration)
-
-const extensionByMime: Record<string, string> = {
-  'image/jpeg': 'jpg',
-  'image/png': 'png',
-  'image/webp': 'webp',
-}
+const imageModerator = createTencentImageModerator(env.tencentImageModeration)
 
 function publicPhotoUrl(url: string | null, status: string | null) {
   return url && status === 'published' ? url : null
@@ -100,28 +96,98 @@ export async function deleteTasteMark(markId: string, userId: string) {
   await db.delete(tasteMarks).where(eq(tasteMarks.id, markId))
 }
 
+async function assertTasteMarkOwner(markId: string, userId: string) {
+  const [mark] = await db.select().from(tasteMarks).where(eq(tasteMarks.id, markId)).limit(1)
+  if (!mark) notFound('味觉印记不存在')
+  if (mark.userId !== userId) forbidden('只能修改自己的味觉印记')
+  return mark
+}
+
+async function applyPhotoModeration(markId: string, userId: string, content: Buffer) {
+  const result = imageModerator ? await imageModerator(content) : null
+  const photoStatus = result
+    ? resolveModerationStatus({
+        result,
+        isNewContributor: false,
+        hasWarnings: false,
+        requireFirstContributionReview: false,
+      })
+    : 'pending'
+  const photoModerationReason = result?.reason ?? '图片等待人工审核'
+  const [updated] = await db.update(tasteMarks).set({
+    photoStatus,
+    photoModerationReason,
+    updatedAt: new Date(),
+  }).where(eq(tasteMarks.id, markId)).returning()
+  if (result) {
+    await recordModerationOutcome({
+      targetType: 'taste_mark',
+      targetId: markId,
+      result,
+      engine: 'cloud',
+      action: photoStatus === 'rejected' ? 'hide' : photoStatus === 'pending' ? 'review' : 'allow',
+      userId,
+    })
+  }
+  return updated
+}
+
 export async function uploadTasteMarkPhoto(input: {
   markId: string
   userId: string
   contentType: string
   stream: NodeJS.ReadableStream
 }) {
-  const [mark] = await db.select().from(tasteMarks).where(eq(tasteMarks.id, input.markId)).limit(1)
-  if (!mark) notFound('味觉印记不存在')
-  if (mark.userId !== input.userId) forbidden('只能修改自己的味觉印记')
-  const extension = extensionByMime[input.contentType]
-  if (!extension) throw new Error('INVALID_IMAGE_TYPE')
+  await assertTasteMarkOwner(input.markId, input.userId)
+  const extension = extensionByMime[input.contentType as keyof typeof extensionByMime]
+  if (!extension) throw new AppError(400, 'INVALID_IMAGE_TYPE', '只支持 JPG、PNG 或 WebP 图片')
   const directory = path.join(localUploadRoot, 'taste-marks', input.userId, input.markId)
   await mkdir(directory, { recursive: true })
   const fileName = `${randomUUID()}.${extension}`
-  await pipeline(input.stream, createWriteStream(path.join(directory, fileName)))
+  const absolutePath = path.join(directory, fileName)
+  await pipeline(input.stream, createWriteStream(absolutePath))
   const storageKey = `taste-marks/${input.userId}/${input.markId}/${fileName}`
-  const [updated] = await db.update(tasteMarks).set({
+  await db.update(tasteMarks).set({
     photoUrl: `/uploads/${storageKey}`,
     photoStorageKey: storageKey,
     photoStatus: 'pending',
+    photoModerationReason: '图片等待审核',
     updatedAt: new Date(),
-  }).where(eq(tasteMarks.id, input.markId)).returning()
+  }).where(eq(tasteMarks.id, input.markId))
+  const updated = await applyPhotoModeration(input.markId, input.userId, await readFile(absolutePath))
+  return { mark: updated, photoUrl: updated?.photoUrl ?? null }
+}
+
+export async function presignTasteMarkPhoto(markId: string, userId: string, input: TasteMarkPhotoPresignInput) {
+  const parsed = tasteMarkPhotoPresignSchema.parse(input)
+  await assertTasteMarkOwner(markId, userId)
+  const extension = extensionByMime[parsed.contentType]
+  const key = `taste-marks/${userId}/${markId}/${randomUUID()}.${extension}`
+  return presignS3Object(key, parsed.contentType)
+}
+
+export async function completeTasteMarkPhoto(input: {
+  markId: string
+  userId: string
+  storageKey: string
+  contentType: string
+}) {
+  await assertTasteMarkOwner(input.markId, input.userId)
+  const expectedPrefix = `taste-marks/${input.userId}/${input.markId}/`
+  if (!input.storageKey.startsWith(expectedPrefix)) throw new AppError(400, 'INVALID_IMAGE_KEY', '图片路径不合法')
+  const publicUrl = `${env.s3.publicBaseUrl.replace(/\/$/, '')}/${input.storageKey}`
+  const response = await fetch(publicUrl, { signal: AbortSignal.timeout(10_000) })
+  if (!response.ok) throw new AppError(502, 'IMAGE_FETCH_FAILED', '无法读取已上传图片')
+  const content = Buffer.from(await response.arrayBuffer())
+  if (content.length > 8 * 1024 * 1024) throw new AppError(400, 'IMAGE_TOO_LARGE', '图片不能超过 8MB')
+  await db.update(tasteMarks).set({
+    photoUrl: publicUrl,
+    photoStorageKey: input.storageKey,
+    photoStatus: 'pending',
+    photoModerationReason: '图片等待审核',
+    updatedAt: new Date(),
+  }).where(eq(tasteMarks.id, input.markId))
+  const updated = await applyPhotoModeration(input.markId, input.userId, content)
   return { mark: updated, photoUrl: updated?.photoUrl ?? null }
 }
 
